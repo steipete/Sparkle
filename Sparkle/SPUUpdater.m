@@ -683,12 +683,15 @@ NSString *const SUUpdaterAppcastNotificationKey = @"SUUpdaterAppCastNotification
     
     NSCharacterSet *quoteSet = [NSCharacterSet characterSetWithCharactersInString:@"\"\'"]; // Some feed publishers add quotes; strip 'em.
     NSString *castUrlStr = [appcastString stringByTrimmingCharactersInSet:quoteSet];
-    if (feedURL != NULL) {
-        if (!castUrlStr || [castUrlStr length] == 0) {
-            *feedURL =  nil;
-        } else {
-            *feedURL = [NSURL URLWithString:castUrlStr];
+    NSURL *parsedFeedURL = (castUrlStr.length == 0) ? nil : [NSURL URLWithString:castUrlStr];
+    if (parsedFeedURL == nil) {
+        if (error != NULL) {
+            *error = [NSError errorWithDomain:SUSparkleErrorDomain code:SUInvalidFeedURLError userInfo:@{ NSLocalizedDescriptionKey: [NSString stringWithFormat:@"The %@ key in %@ is not a valid feed URL.", SUFeedURLKey, hostName] }];
         }
+        return NO;
+    }
+    if (feedURL != NULL) {
+        *feedURL = parsedFeedURL;
     }
     return YES;
 }
